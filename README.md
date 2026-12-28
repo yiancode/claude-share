@@ -106,6 +106,29 @@ Stop the current live session:
 cs stop
 ```
 
+## Clean VM and account rotation
+
+When you retire a Claude Code account on a VM, leftover OS identity, account
+UUIDs, plugin state, and a datacenter egress IP can remain after deleting
+credentials. Prefer a brand-new VM; if you must reuse one, run an in-place
+clean reset that migrates **code only**.
+
+```bash
+# Recommended: bootstrap a fresh VM
+sudo claude-share vm bootstrap --user claude --yes
+
+# Reuse an existing VM
+sudo claude-share vm reset --from-user ubuntu --new-user claude2 --yes
+
+# Optional residential proxy (credentials stay in a 0600 file)
+sudo claude-share vm proxy setup --user claude2 --upstream-file /root/proxy.url --yes
+
+# Verify machine-id, leftover markers, login state, repos, and proxy
+sudo claude-share vm verify --user claude2
+```
+
+Full walkthrough: [docs/clean-environment.md](docs/clean-environment.md).
+
 > **The problem.** You create Linux accounts `usera` and `userb` so two people can
 > share a server. Each of them logs in, runs `claude`, and… has to
 > `/login` again and reconfigure everything from scratch. Claude Code stores
@@ -199,7 +222,7 @@ curl -fsSL https://raw.githubusercontent.com/yiancode/claude-share/main/install.
 ```bash
 sudo ./install.sh
 which claude-share     # expect: /usr/local/bin/claude-share
-claude-share version   # expect: claude-share 0.1.0
+claude-share version   # expect: claude-share 0.2.0
 ```
 
 `install.sh` copies `bin/ lib/ commands/` into `/usr/local/lib/claude-share/`
@@ -324,6 +347,10 @@ sudo claude-share add-user charlie --password 'charlie1234'
 | `cs status --json` | Emit the current client profile, active session, and mount paths as JSON. |
 | `cs stop` | Stop the current live session and try to unmount it remotely. |
 | `tunnel ...` | Advanced low-level commands kept mainly for debugging and development. |
+| `vm bootstrap` | Prepare a brand-new clean VM user, optional proxy, and code-only migrate. |
+| `vm reset` | In-place clean reset: backup/clear old Claude state, rotate machine-id, new user, migrate repos. |
+| `vm verify` | Check machine-id, leftover account markers, login state, migrated repos, and proxy. |
+| `vm proxy ...` | Set up, inspect, check, or stop the loopback residential proxy. |
 
 Run any command with `--help` for flags.
 
@@ -543,8 +570,9 @@ Project layout:
 
 ```
 bin/claude-share        # entrypoint
-lib/                    # common/paths/users/sync/prompt helpers
+lib/                    # common/paths/users/sync/prompt/clean-env/proxy helpers
 commands/               # one file per subcommand
+docs/                   # clean-environment walkthroughs
 tests/unit/             # bats unit tests
 tests/integration/      # Dockerfile + e2e.bats
 .github/workflows/      # shellcheck + bats + docker e2e

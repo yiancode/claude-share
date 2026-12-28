@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk \
       passwd adduser login util-linux \
-      bats python3 ca-certificates \
+      bats python3 ca-certificates git rsync curl \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/claude-share

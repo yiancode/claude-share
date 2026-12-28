@@ -104,6 +104,28 @@ cs status --json
 cs stop
 ```
 
+## 干净 VM 与账号轮换
+
+在一台 VM 上停用 Claude Code 账号时，只删凭证不够：操作系统 machine-id、
+旧账号 UUID、插件状态，以及机房出口 IP 都可能残留。优先新建干净 VM；
+如果必须复用现有机器，就做原地干净重置，并且**只迁移代码**。
+
+```bash
+# 推荐：初始化一台全新 VM
+sudo claude-share vm bootstrap --user claude --yes
+
+# 复用现有 VM
+sudo claude-share vm reset --from-user ubuntu --new-user claude2 --yes
+
+# 可选住宅代理（凭证只放在 0600 文件里）
+sudo claude-share vm proxy setup --user claude2 --upstream-file /root/proxy.url --yes
+
+# 校验 machine-id、残留标记、登录状态、仓库和代理
+sudo claude-share vm verify --user claude2
+```
+
+完整说明见 [docs/clean-environment.zh-CN.md](docs/clean-environment.zh-CN.md)。
+
 > **问题。** 你在服务器上给同事建了 `usera` 和 `userb` 两个账号。他们各自登录、跑
 > `claude`，然后……都得重新 `/login`、重新配一遍。Claude Code 把 OAuth token 存在
 > `~/.claude/.credentials.json` —— 这是每个用户私有的家目录文件。
@@ -179,7 +201,7 @@ curl -fsSL https://raw.githubusercontent.com/yiancode/claude-share/main/install.
 ```bash
 sudo ./install.sh
 which claude-share     # 期望: /usr/local/bin/claude-share
-claude-share version   # 期望: claude-share 0.1.0
+claude-share version   # 期望: claude-share 0.2.0
 ```
 
 `install.sh` 做的事：把 `bin/ lib/ commands/` 拷到 `/usr/local/lib/claude-share/`，
@@ -297,6 +319,10 @@ sudo claude-share add-user charlie --password 'charlie1234'
 | `cs status --json` | 以 JSON 输出当前 client profile、active session 与挂载路径 |
 | `cs stop` | 停止当前 live session，并尝试远端卸载 |
 | `tunnel ...` | 底层高级命令面，主要用于调试和开发，不推荐普通用户直接使用 |
+| `vm bootstrap` | 初始化全新干净 VM 用户，可选代理，并只迁移代码 |
+| `vm reset` | 原地干净重置：备份并清除旧 Claude 状态、轮换 machine-id、新建用户、迁移仓库 |
+| `vm verify` | 检查 machine-id、残留账号标记、登录状态、已迁移仓库和代理 |
+| `vm proxy ...` | 配置、查看、检测或停止本机回环住宅代理 |
 
 每个命令加 `--help` 可以看所有选项。
 
@@ -455,8 +481,9 @@ docker run --rm claude-share-e2e
 
 ```
 bin/claude-share        # 入口脚本
-lib/                    # common/paths/users/sync/prompt 各个辅助模块
+lib/                    # common/paths/users/sync/prompt/clean-env/proxy 各个辅助模块
 commands/               # 每个子命令一个文件
+docs/                   # 干净环境操作说明
 tests/unit/             # bats 单元测试
 tests/integration/      # Dockerfile + e2e.bats
 .github/workflows/      # shellcheck + bats + docker e2e

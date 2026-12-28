@@ -14,12 +14,13 @@
 #   client       Local client initialization and profile commands.
 #   cs           Unified daily-use workflow commands.
 #   tunnel       Reverse SSH tunnel + workspace mount helpers.
+#   vm           Clean VM bootstrap, in-place reset, proxy, and verify.
 #   version      Print version.
 #   help         Show this message.
 
 set -Eeuo pipefail
 
-CLAUDE_SHARE_VERSION="0.1.0"
+CLAUDE_SHARE_VERSION="0.2.0"
 
 # Resolve our install directory (follow symlinks)
 resolve_self() {
@@ -56,9 +57,13 @@ source "$LIB_DIR/tunnel_ssh.sh"
 source "$LIB_DIR/tunnel_exec.sh"
 # shellcheck source=../lib/client_profile.sh
 source "$LIB_DIR/client_profile.sh"
+# shellcheck source=../lib/clean_env.sh
+source "$LIB_DIR/clean_env.sh"
+# shellcheck source=../lib/proxy.sh
+source "$LIB_DIR/proxy.sh"
 
 usage() {
-  sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 main() {
@@ -115,6 +120,11 @@ main() {
       # shellcheck source=../commands/tunnel.sh
       source "$CMD_DIR/tunnel.sh"
       cmd_tunnel "$@"
+      ;;
+    vm)
+      # shellcheck source=../commands/vm.sh
+      source "$CMD_DIR/vm.sh"
+      cmd_vm "$@"
       ;;
     version|--version|-V)
       printf 'claude-share %s\n' "$CLAUDE_SHARE_VERSION"

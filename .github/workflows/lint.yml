@@ -18,3 +18,5 @@ jobs:
           shopt -s globstar nullglob
           files=(bin/claude-share lib/**/*.sh commands/**/*.sh install.sh)
           shellcheck --severity=warning --external-sources "${files[@]}"
+      - name: Check loopback proxy syntax
+        run: python3 -m py_compile lib/loopback_proxy.py

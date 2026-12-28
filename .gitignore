@@ -4,3 +4,5 @@
 *.bak
 /tmp/
 .omx/
+__pycache__/
+*.pyc
